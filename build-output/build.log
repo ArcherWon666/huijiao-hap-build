@@ -1,0 +1,16 @@
+Installing pnpm@10.27.0...
+Pnpm install success.
+> hvigor [91mERROR: [31mError Code: 00308018 Unknown Error
+api version parameter is illegal! Expected format: <major>[.<minor>][.<patch>], e.g., "17", "17.2", "17.2.3"
+
+* Try the following:
+  > This error is unknown, view the detailed error logs in the '.hvigor > outputs > build-logs' directory in the project directory for analysis, or contact the developer's official website for help.
+  > More info: https://developer.huawei.com/consumer/en/doc/harmonyos-faqs/faqs-compiling-and-building
+
+
+[31m* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --debug option to get more log output.
+[39m
+> hvigor [91mERROR: BUILD FAILED in 1 s 145 ms [39m
+BUILD_EXIT=255
