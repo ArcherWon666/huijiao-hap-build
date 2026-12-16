@@ -1,0 +1,11 @@
+{
+  "modelVersion": "5.0.0",
+  "name": "huijiao",
+  "version": "2.0.0",
+  "description": "慧校离线校对程序",
+  "main": "",
+  "author": "",
+  "license": "Apache-2.0",
+  "dependencies": {},
+  "devDependencies": {}
+}

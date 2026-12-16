@@ -1,0 +1,7 @@
+{
+  "string": [
+    { "name": "module_desc", "value": "慧校离线校对模块" },
+    { "name": "EntryAbility_desc", "value": "慧校主入口" },
+    { "name": "EntryAbility_label", "value": "慧校" }
+  ]
+}
