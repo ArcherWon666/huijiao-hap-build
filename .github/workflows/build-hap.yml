@@ -70,14 +70,25 @@ jobs:
           echo "DEVECO_NODE_HOME=$(dirname $(dirname $(which node)))" >> $GITHUB_ENV
           echo "DEVECO_SDK_HOME=$TOOLS/command-line-tools/sdk" >> $GITHUB_ENV
           echo "OHOS_BASE_SDK_HOME=$SDKDIR" >> $GITHUB_ENV
+          echo "$TOOLS/bin" >> $GITHUB_PATH
           echo "$TOOLS/command-line-tools/bin" >> $GITHUB_PATH
           ls "$SDKDIR"
 
       - name: Build unsigned HAP
         run: |
           set +e
+          HVIGORW=$(command -v hvigorw 2>/dev/null || true)
+          if [ -z "$HVIGORW" ]; then
+            HVIGORW=$(find "$TOOLS" -type f -name hvigorw 2>/dev/null | head -1)
+          fi
+          if [ -z "$HVIGORW" ]; then
+            echo "ERROR: hvigorw not found under $TOOLS" | tee ../build.log
+            echo "BUILD_EXIT=127" | tee -a ../build.log
+            exit 0
+          fi
+          chmod +x "$HVIGORW"
           cd "$PROJECT"
-          hvigorw assembleHap --mode module -p product=default -p buildMode=release --no-daemon 2>&1 | tee ../build.log
+          "$HVIGORW" assembleHap --mode module -p product=default -p buildMode=release --no-daemon 2>&1 | tee ../build.log
           echo "BUILD_EXIT=${PIPESTATUS[0]}" | tee -a ../build.log
 
       - name: Publish artifacts to build-output branch
