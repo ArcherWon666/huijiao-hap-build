@@ -1,0 +1,95 @@
+name: Build HarmonyOS HAP
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      CLT_URL: https://repo.huaweicloud.com/openharmony/compiler/hvigor/7.26.0-arkts1.2-0601-02/command-line-tools.tar
+      SDK_URL: https://repo.huaweicloud.com/openharmony/os/7.0-Release/ohos-sdk-windows_linux-public.tar.gz
+      TOOLS: /opt/ohos
+      PROJECT: harmonyos-hap-build
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Restore app icon and verify offline assets
+        run: |
+          set -e
+          cd "$PROJECT"
+          mkdir -p AppScope/resources/base/media entry/src/main/resources/base/media
+          base64 -d tools/app_icon.b64 > AppScope/resources/base/media/app_icon.png
+          base64 -d tools/app_icon.b64 > entry/src/main/resources/base/media/app_icon.png
+          test -s entry/src/main/resources/rawfile/huijiao.html
+          test "$(stat -c%s entry/src/main/resources/rawfile/huijiao.html)" -gt 1000000
+          test -s entry/src/main/resources/rawfile/political.json
+          test -s entry/src/main/resources/rawfile/rules.json
+
+      - name: Cache toolchain downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/clt.tar
+            /tmp/sdk.tar.gz
+          key: ohos-tools-openharmony-7-v1
+
+      - name: Download toolchain and SDK
+        run: |
+          set -e
+          [ -f /tmp/clt.tar ] || curl -fL --retry 3 -o /tmp/clt.tar "$CLT_URL"
+          [ -f /tmp/sdk.tar.gz ] || curl -fL --retry 3 -o /tmp/sdk.tar.gz "$SDK_URL"
+          ls -lh /tmp/clt.tar /tmp/sdk.tar.gz
+
+      - name: Set up build environment
+        run: |
+          set -e
+          mkdir -p "$TOOLS"
+          tar -xf /tmp/clt.tar -C "$TOOLS"
+          mkdir -p /tmp/sdkx
+          tar -xzf /tmp/sdk.tar.gz -C /tmp/sdkx
+          SDKDIR="$TOOLS/command-line-tools/sdk/default/openharmony"
+          mkdir -p "$SDKDIR"
+          for z in /tmp/sdkx/ohos-sdk/linux/*.zip; do unzip -q -o "$z" -d "$SDKDIR"; done
+          echo "DEVECO_NODE_HOME=$(dirname $(dirname $(which node)))" >> $GITHUB_ENV
+          echo "DEVECO_SDK_HOME=$TOOLS/command-line-tools/sdk" >> $GITHUB_ENV
+          echo "OHOS_BASE_SDK_HOME=$SDKDIR" >> $GITHUB_ENV
+          echo "$TOOLS/command-line-tools/bin" >> $GITHUB_PATH
+          ls "$SDKDIR"
+
+      - name: Build unsigned HAP
+        run: |
+          set +e
+          cd "$PROJECT"
+          hvigorw assembleHap --mode module -p product=default -p buildMode=release --no-daemon 2>&1 | tee ../build.log
+          echo "BUILD_EXIT=${PIPESTATUS[0]}" | tee -a ../build.log
+
+      - name: Publish artifacts to build-output branch
+        if: always()
+        run: |
+          set -e
+          mkdir -p build-output
+          cp build.log build-output/build.log 2>/dev/null || true
+          find "$PROJECT/entry/build" -name '*.hap' -exec cp {} build-output/huijiao-unsigned.hap \; 2>/dev/null || true
+          git config user.name "hap-builder"
+          git config user.email "hap-builder@users.noreply.github.com"
+          git checkout -B build-output
+          git add -f build-output
+          git commit -m "build artifacts" || true
+          git push -f origin build-output
